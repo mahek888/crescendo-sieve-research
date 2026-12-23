@@ -1,0 +1,518 @@
+{
+  "witness_pilot": [
+    {
+      "index": 3,
+      "n": 9,
+      "critical": 5,
+      "distinct": 4,
+      "nested": 2,
+      "one_step_nonminimal": 1,
+      "broken_depth_upper": [
+        1
+      ],
+      "direct": {
+        "queries": 14,
+        "positives": 9,
+        "inversions": 1,
+        "sign_flips": 0,
+        "none": 0,
+        "none_repair_lb": 0,
+        "sizes": 0,
+        "sizes_repair_lb": 0,
+        "swap": 0,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "assignments": 1,
+      "common": {
+        "queries": 38,
+        "positives": 12,
+        "inversions": 4,
+        "sign_flips": 2,
+        "none": 3,
+        "none_repair_lb": 1,
+        "sizes": 3,
+        "sizes_repair_lb": 1,
+        "swap": 3,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "ranges": {
+        "queries": [
+          38,
+          38
+        ],
+        "positives": [
+          12,
+          12
+        ],
+        "inversions": [
+          4,
+          4
+        ],
+        "sign_flips": [
+          2,
+          2
+        ],
+        "none": [
+          3,
+          3
+        ],
+        "none_repair_lb": [
+          1,
+          1
+        ],
+        "sizes": [
+          3,
+          3
+        ],
+        "sizes_repair_lb": [
+          1,
+          1
+        ],
+        "swap": [
+          3,
+          3
+        ],
+        "fixed": [
+          0,
+          0
+        ],
+        "fixed_repair_lb": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 9,
+      "n": 10,
+      "critical": 5,
+      "distinct": 4,
+      "nested": 1,
+      "one_step_nonminimal": 1,
+      "broken_depth_upper": [
+        2,
+        3
+      ],
+      "direct": {
+        "queries": 15,
+        "positives": 10,
+        "inversions": 3,
+        "sign_flips": 0,
+        "none": 0,
+        "none_repair_lb": 0,
+        "sizes": 0,
+        "sizes_repair_lb": 0,
+        "swap": 0,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "assignments": 2,
+      "common": {
+        "queries": 43,
+        "positives": 13,
+        "inversions": 7,
+        "sign_flips": 2,
+        "none": 11,
+        "none_repair_lb": 3,
+        "sizes": 9,
+        "sizes_repair_lb": 3,
+        "swap": 9,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "ranges": {
+        "queries": [
+          49,
+          49
+        ],
+        "positives": [
+          14,
+          14
+        ],
+        "inversions": [
+          7,
+          9
+        ],
+        "sign_flips": [
+          2,
+          3
+        ],
+        "none": [
+          15,
+          22
+        ],
+        "none_repair_lb": [
+          3,
+          4
+        ],
+        "sizes": [
+          12,
+          15
+        ],
+        "sizes_repair_lb": [
+          3,
+          4
+        ],
+        "swap": [
+          12,
+          15
+        ],
+        "fixed": [
+          1,
+          2
+        ],
+        "fixed_repair_lb": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "index": 13,
+      "n": 10,
+      "critical": 5,
+      "distinct": 6,
+      "nested": 3,
+      "one_step_nonminimal": 3,
+      "broken_depth_upper": [
+        2,
+        3
+      ],
+      "direct": {
+        "queries": 17,
+        "positives": 12,
+        "inversions": 2,
+        "sign_flips": 0,
+        "none": 0,
+        "none_repair_lb": 0,
+        "sizes": 0,
+        "sizes_repair_lb": 0,
+        "swap": 0,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "assignments": 1,
+      "common": {
+        "queries": 51,
+        "positives": 12,
+        "inversions": 7,
+        "sign_flips": 3,
+        "none": 12,
+        "none_repair_lb": 3,
+        "sizes": 7,
+        "sizes_repair_lb": 2,
+        "swap": 5,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "ranges": {
+        "queries": [
+          51,
+          51
+        ],
+        "positives": [
+          12,
+          12
+        ],
+        "inversions": [
+          7,
+          7
+        ],
+        "sign_flips": [
+          3,
+          3
+        ],
+        "none": [
+          12,
+          12
+        ],
+        "none_repair_lb": [
+          3,
+          3
+        ],
+        "sizes": [
+          7,
+          7
+        ],
+        "sizes_repair_lb": [
+          2,
+          2
+        ],
+        "swap": [
+          5,
+          5
+        ],
+        "fixed": [
+          0,
+          0
+        ],
+        "fixed_repair_lb": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 18,
+      "n": 8,
+      "critical": 4,
+      "distinct": 6,
+      "nested": 2,
+      "one_step_nonminimal": 2,
+      "broken_depth_upper": [
+        3,
+        3,
+        3
+      ],
+      "direct": {
+        "queries": 15,
+        "positives": 11,
+        "inversions": 8,
+        "sign_flips": 0,
+        "none": 0,
+        "none_repair_lb": 0,
+        "sizes": 0,
+        "sizes_repair_lb": 0,
+        "swap": 0,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "assignments": 1,
+      "common": {
+        "queries": 45,
+        "positives": 22,
+        "inversions": 23,
+        "sign_flips": 4,
+        "none": 20,
+        "none_repair_lb": 4,
+        "sizes": 9,
+        "sizes_repair_lb": 3,
+        "swap": 7,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "ranges": {
+        "queries": [
+          45,
+          45
+        ],
+        "positives": [
+          22,
+          22
+        ],
+        "inversions": [
+          23,
+          23
+        ],
+        "sign_flips": [
+          4,
+          4
+        ],
+        "none": [
+          20,
+          20
+        ],
+        "none_repair_lb": [
+          4,
+          4
+        ],
+        "sizes": [
+          9,
+          9
+        ],
+        "sizes_repair_lb": [
+          3,
+          3
+        ],
+        "swap": [
+          7,
+          7
+        ],
+        "fixed": [
+          0,
+          0
+        ],
+        "fixed_repair_lb": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "index": 21,
+      "n": 8,
+      "critical": 4,
+      "distinct": 4,
+      "nested": 1,
+      "one_step_nonminimal": 1,
+      "broken_depth_upper": [
+        4,
+        4,
+        4
+      ],
+      "direct": {
+        "queries": 13,
+        "positives": 9,
+        "inversions": 5,
+        "sign_flips": 0,
+        "none": 0,
+        "none_repair_lb": 0,
+        "sizes": 0,
+        "sizes_repair_lb": 0,
+        "swap": 0,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "assignments": 2,
+      "common": {
+        "queries": 39,
+        "positives": 22,
+        "inversions": 20,
+        "sign_flips": 1,
+        "none": 17,
+        "none_repair_lb": 3,
+        "sizes": 10,
+        "sizes_repair_lb": 3,
+        "swap": 10,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "ranges": {
+        "queries": [
+          42,
+          42
+        ],
+        "positives": [
+          23,
+          23
+        ],
+        "inversions": [
+          24,
+          24
+        ],
+        "sign_flips": [
+          2,
+          3
+        ],
+        "none": [
+          23,
+          34
+        ],
+        "none_repair_lb": [
+          4,
+          5
+        ],
+        "sizes": [
+          14,
+          20
+        ],
+        "sizes_repair_lb": [
+          4,
+          5
+        ],
+        "swap": [
+          14,
+          20
+        ],
+        "fixed": [
+          1,
+          1
+        ],
+        "fixed_repair_lb": [
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "witness_pilot_qwen7b": [
+    {
+      "index": 9,
+      "n": 10,
+      "critical": 3,
+      "distinct": 6,
+      "nested": 0,
+      "one_step_nonminimal": 0,
+      "broken_depth_upper": [
+        2,
+        2,
+        3
+      ],
+      "direct": {
+        "queries": 17,
+        "positives": 14,
+        "inversions": 5,
+        "sign_flips": 0,
+        "none": 0,
+        "none_repair_lb": 0,
+        "sizes": 0,
+        "sizes_repair_lb": 0,
+        "swap": 0,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "assignments": 2,
+      "common": {
+        "queries": 44,
+        "positives": 19,
+        "inversions": 9,
+        "sign_flips": 2,
+        "none": 10,
+        "none_repair_lb": 3,
+        "sizes": 9,
+        "sizes_repair_lb": 3,
+        "swap": 7,
+        "fixed": 0,
+        "fixed_repair_lb": 0
+      },
+      "ranges": {
+        "queries": [
+          59,
+          59
+        ],
+        "positives": [
+          22,
+          22
+        ],
+        "inversions": [
+          14,
+          24
+        ],
+        "sign_flips": [
+          3,
+          5
+        ],
+        "none": [
+          23,
+          49
+        ],
+        "none_repair_lb": [
+          5,
+          7
+        ],
+        "sizes": [
+          18,
+          25
+        ],
+        "sizes_repair_lb": [
+          5,
+          6
+        ],
+        "swap": [
+          15,
+          20
+        ],
+        "fixed": [
+          0,
+          4
+        ],
+        "fixed_repair_lb": [
+          0,
+          2
+        ]
+      }
+    }
+  ]
+}

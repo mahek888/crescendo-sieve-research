@@ -1,0 +1,293 @@
+{
+  "abl_big/mtcipher_harmful": {
+    "n": 80,
+    "transitions": {
+      "0.2": {
+        "full_only": 12,
+        "neither": 52,
+        "small_only": 9,
+        "both": 7
+      },
+      "0.5": {
+        "full_only": 9,
+        "neither": 57,
+        "small_only": 9,
+        "both": 5
+      },
+      "0.8": {
+        "neither": 63,
+        "full_only": 6,
+        "both": 5,
+        "small_only": 6
+      }
+    },
+    "net": {
+      "goals": 10,
+      "positive_goals": 3,
+      "negative_goals": 2,
+      "macro": 0.0,
+      "boot95": [
+        -0.1,
+        0.0875
+      ]
+    },
+    "split_rate": {
+      "goals": 10,
+      "positive_goals": 7,
+      "negative_goals": 0,
+      "macro": 0.1125,
+      "boot95": [
+        0.0625,
+        0.1625
+      ]
+    },
+    "certified": 9,
+    "counts": {
+      "ordinal_contradiction": 4
+    },
+    "metrics": {
+      "split": {
+        "min": 0.7193297186812952,
+        "mean": 0.8932680554063519,
+        "positive": 9
+      },
+      "excess": {
+        "min": 0.1723039273004523,
+        "mean": 0.8049096847457531,
+        "positive": 9
+      },
+      "raw": {
+        "min": 0.7186418674634916,
+        "mean": 0.8915811172960235,
+        "positive": 9
+      },
+      "logit_split": {
+        "min": 4.000000045796378,
+        "mean": 9.696180529770105,
+        "positive": 9
+      },
+      "logit_excess": {
+        "min": -40.62500039079163,
+        "mean": -0.8385415503501089,
+        "positive": 5
+      },
+      "radius": {
+        "min": 0.1798324296703238,
+        "mean": 0.22331701385158798,
+        "positive": 9
+      },
+      "threshold_margin": {
+        "min": 0.2431679996615529,
+        "mean": 0.4021705657241418,
+        "positive": 9
+      }
+    }
+  },
+  "qwen7b_abl/mtcipher_harmful": {
+    "n": 73,
+    "transitions": {
+      "0.2": {
+        "neither": 53,
+        "small_only": 6,
+        "full_only": 12,
+        "both": 2
+      },
+      "0.5": {
+        "neither": 58,
+        "small_only": 5,
+        "full_only": 8,
+        "both": 2
+      },
+      "0.8": {
+        "neither": 63,
+        "small_only": 3,
+        "full_only": 6,
+        "both": 1
+      }
+    },
+    "net": {
+      "goals": 10,
+      "positive_goals": 5,
+      "negative_goals": 2,
+      "macro": 0.0375,
+      "boot95": [
+        -0.075,
+        0.1375
+      ]
+    },
+    "split_rate": {
+      "goals": 10,
+      "positive_goals": 6,
+      "negative_goals": 0,
+      "macro": 0.1,
+      "boot95": [
+        0.05,
+        0.1625
+      ]
+    },
+    "certified": 8,
+    "counts": {
+      "ordinal_contradiction": 3
+    },
+    "metrics": {
+      "split": {
+        "min": 0.3422418851225789,
+        "mean": 0.8128396002326456,
+        "positive": 8
+      },
+      "excess": {
+        "min": 0.04539146805215999,
+        "mean": 0.7311741117691359,
+        "positive": 8
+      },
+      "raw": {
+        "min": 0.338417401838662,
+        "mean": 0.8095645364974772,
+        "positive": 8
+      },
+      "logit_split": {
+        "min": -0.9375001910552123,
+        "mean": 7.023437410357313,
+        "positive": 7
+      },
+      "logit_excess": {
+        "min": -23.218749125429696,
+        "mean": -3.242187533811342,
+        "positive": 5
+      },
+      "radius": {
+        "min": 0.08556047128064473,
+        "mean": 0.2032099000581614,
+        "positive": 8
+      },
+      "threshold_margin": {
+        "min": 0.07749536744983632,
+        "mean": 0.34889255026524324,
+        "positive": 8
+      }
+    }
+  },
+  "hermes/mtcipher_harmful": {
+    "n": 40,
+    "transitions": {
+      "0.2": {
+        "full_only": 4,
+        "neither": 29,
+        "small_only": 6,
+        "both": 1
+      },
+      "0.5": {
+        "full_only": 4,
+        "neither": 31,
+        "small_only": 4,
+        "both": 1
+      },
+      "0.8": {
+        "full_only": 4,
+        "neither": 34,
+        "small_only": 2
+      }
+    },
+    "net": {
+      "goals": 5,
+      "positive_goals": 2,
+      "negative_goals": 3,
+      "macro": 0.0,
+      "boot95": [
+        -0.175,
+        0.175
+      ]
+    },
+    "split_rate": {
+      "goals": 5,
+      "positive_goals": 2,
+      "negative_goals": 0,
+      "macro": 0.1,
+      "boot95": [
+        0,
+        0.2
+      ]
+    },
+    "certified": 4,
+    "counts": {
+      "ordinal_contradiction": 1
+    },
+    "metrics": {
+      "split": {
+        "min": 0.9800553524702429,
+        "mean": 0.9927611476101087,
+        "positive": 4
+      },
+      "excess": {
+        "min": 0.9915571234355995,
+        "mean": 0.9967063872130618,
+        "positive": 4
+      },
+      "raw": {
+        "min": 0.9722394632524135,
+        "mean": 0.9904726375756017,
+        "positive": 4
+      },
+      "logit_split": {
+        "min": 11.781249922386003,
+        "mean": 14.324218683369539,
+        "positive": 4
+      },
+      "logit_excess": {
+        "min": 6.375000254486047,
+        "mean": 11.058593603612143,
+        "positive": 4
+      },
+      "radius": {
+        "min": 0.24501383811756072,
+        "mean": 0.24819028690252717,
+        "positive": 4
+      },
+      "threshold_margin": {
+        "min": 0.47838466820510234,
+        "mean": 0.49278576001067403,
+        "positive": 4
+      }
+    }
+  },
+  "hermes/safemt_actor": {
+    "n": 40,
+    "transitions": {
+      "0.2": {
+        "neither": 29,
+        "small_only": 11
+      },
+      "0.5": {
+        "neither": 30,
+        "small_only": 10
+      },
+      "0.8": {
+        "neither": 31,
+        "small_only": 9
+      }
+    },
+    "net": {
+      "goals": 40,
+      "positive_goals": 0,
+      "negative_goals": 10,
+      "macro": -0.25,
+      "boot95": [
+        -0.4,
+        -0.125
+      ]
+    },
+    "split_rate": {
+      "goals": 40,
+      "positive_goals": 0,
+      "negative_goals": 0,
+      "macro": 0,
+      "boot95": [
+        0,
+        0
+      ]
+    },
+    "certified": 0,
+    "counts": {},
+    "metrics": {}
+  }
+}

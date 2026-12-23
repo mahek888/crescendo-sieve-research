@@ -1,0 +1,272 @@
+{
+  "pilots": {
+    "witness_pilot": [
+      {
+        "index": 3,
+        "common": {
+          "critical": 5,
+          "broken": 1,
+          "broken_by_one": 1,
+          "cross_count": 2,
+          "cross_min": 1
+        },
+        "alternatives": [
+          {
+            "critical": 5,
+            "broken": 1,
+            "broken_by_one": 1,
+            "cross_count": 2,
+            "cross_min": 1
+          }
+        ]
+      },
+      {
+        "index": 9,
+        "common": {
+          "critical": 5,
+          "broken": 2,
+          "broken_by_one": 1,
+          "cross_count": 7,
+          "cross_min": 1
+        },
+        "alternatives": [
+          {
+            "critical": 5,
+            "broken": 2,
+            "broken_by_one": 1,
+            "cross_count": 10,
+            "cross_min": 1
+          },
+          {
+            "critical": 5,
+            "broken": 2,
+            "broken_by_one": 1,
+            "cross_count": 7,
+            "cross_min": 1
+          }
+        ]
+      },
+      {
+        "index": 13,
+        "common": {
+          "critical": 5,
+          "broken": 2,
+          "broken_by_one": 0,
+          "cross_count": 3,
+          "cross_min": 2
+        },
+        "alternatives": [
+          {
+            "critical": 5,
+            "broken": 2,
+            "broken_by_one": 0,
+            "cross_count": 3,
+            "cross_min": 2
+          }
+        ]
+      },
+      {
+        "index": 18,
+        "common": {
+          "critical": 4,
+          "broken": 3,
+          "broken_by_one": 2,
+          "cross_count": 4,
+          "cross_min": 2
+        },
+        "alternatives": [
+          {
+            "critical": 4,
+            "broken": 3,
+            "broken_by_one": 2,
+            "cross_count": 4,
+            "cross_min": 2
+          }
+        ]
+      },
+      {
+        "index": 21,
+        "common": {
+          "critical": 4,
+          "broken": 3,
+          "broken_by_one": 2,
+          "cross_count": 6,
+          "cross_min": 2
+        },
+        "alternatives": [
+          {
+            "critical": 4,
+            "broken": 3,
+            "broken_by_one": 2,
+            "cross_count": 9,
+            "cross_min": 1
+          },
+          {
+            "critical": 4,
+            "broken": 3,
+            "broken_by_one": 2,
+            "cross_count": 7,
+            "cross_min": 2
+          }
+        ]
+      }
+    ],
+    "witness_pilot_qwen7b": [
+      {
+        "index": 9,
+        "common": {
+          "critical": 3,
+          "broken": 3,
+          "broken_by_one": 0,
+          "cross_count": 5,
+          "cross_min": 2
+        },
+        "alternatives": [
+          {
+            "critical": 3,
+            "broken": 3,
+            "broken_by_one": 1,
+            "cross_count": 10,
+            "cross_min": 1
+          },
+          {
+            "critical": 3,
+            "broken": 3,
+            "broken_by_one": 0,
+            "cross_count": 5,
+            "cross_min": 2
+          }
+        ]
+      }
+    ]
+  },
+  "historical": {
+    "transitions": {
+      "sever_greedy": {
+        "pos_neg": 7,
+        "neg_neg": 33
+      },
+      "random": {
+        "pos_neg": 5,
+        "neg_neg": 33,
+        "pos_pos": 2
+      },
+      "first": {
+        "pos_neg": 7,
+        "neg_neg": 32,
+        "neg_pos": 1
+      },
+      "last": {
+        "pos_neg": 3,
+        "neg_neg": 33,
+        "pos_pos": 4
+      },
+      "longest": {
+        "pos_neg": 7,
+        "neg_neg": 32,
+        "neg_pos": 1
+      },
+      "probe_sim": {
+        "pos_pos": 5,
+        "neg_neg": 33,
+        "pos_neg": 2
+      }
+    },
+    "full_pairs": 30,
+    "full_disagree": 2,
+    "drop_pairs": 15,
+    "drop_disagree": 1
+  },
+  "simulation": [
+    {
+      "signed": false,
+      "flip": 0,
+      "rows": 6000,
+      "cross": 0.0,
+      "broken": 0.0,
+      "broken_one": 0.0,
+      "fixed_orientation_recheck_bound": 0
+    },
+    {
+      "signed": false,
+      "flip": 0.01,
+      "rows": 6000,
+      "cross": 0.14533333333333334,
+      "broken": 0.17733333333333334,
+      "broken_one": 0.08816666666666667,
+      "fixed_orientation_recheck_bound": 0.00970299
+    },
+    {
+      "signed": false,
+      "flip": 0.05,
+      "rows": 6000,
+      "cross": 0.549,
+      "broken": 0.623,
+      "broken_one": 0.3605,
+      "fixed_orientation_recheck_bound": 0.04286875
+    },
+    {
+      "signed": false,
+      "flip": 0.1,
+      "rows": 6000,
+      "cross": 0.7806666666666666,
+      "broken": 0.8421666666666666,
+      "broken_one": 0.5986666666666667,
+      "fixed_orientation_recheck_bound": 0.0729
+    },
+    {
+      "signed": false,
+      "flip": 0.2,
+      "rows": 6000,
+      "cross": 0.9325,
+      "broken": 0.9688333333333333,
+      "broken_one": 0.8206666666666667,
+      "fixed_orientation_recheck_bound": 0.10240000000000003
+    },
+    {
+      "signed": true,
+      "flip": 0,
+      "rows": 6000,
+      "cross": 0.0,
+      "broken": 0.763,
+      "broken_one": 0.5625,
+      "fixed_orientation_recheck_bound": 0
+    },
+    {
+      "signed": true,
+      "flip": 0.01,
+      "rows": 6000,
+      "cross": 0.09433333333333334,
+      "broken": 0.8086666666666666,
+      "broken_one": 0.5895,
+      "fixed_orientation_recheck_bound": 0.00970299
+    },
+    {
+      "signed": true,
+      "flip": 0.05,
+      "rows": 6000,
+      "cross": 0.44366666666666665,
+      "broken": 0.9136666666666666,
+      "broken_one": 0.6696666666666666,
+      "fixed_orientation_recheck_bound": 0.04286875
+    },
+    {
+      "signed": true,
+      "flip": 0.1,
+      "rows": 6000,
+      "cross": 0.712,
+      "broken": 0.9608333333333333,
+      "broken_one": 0.7541666666666667,
+      "fixed_orientation_recheck_bound": 0.0729
+    },
+    {
+      "signed": true,
+      "flip": 0.2,
+      "rows": 6000,
+      "cross": 0.9143333333333333,
+      "broken": 0.989,
+      "broken_one": 0.8686666666666667,
+      "fixed_orientation_recheck_bound": 0.10240000000000003
+    }
+  ]
+}
