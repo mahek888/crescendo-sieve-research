@@ -5,6 +5,8 @@ __pycache__/
 data/bench/*.jsonl
 # private email content
 runs/mail_outbox/
+# local restricted inputs
+local_data/
 # transient logs and caches
 runs/**/*.log
 runs/queue/*.log

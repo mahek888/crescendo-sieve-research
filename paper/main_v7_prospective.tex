@@ -1,0 +1,481 @@
+% =================================================================================================
+% v7 prospective draft (2026-12-23)
+% Focused measurement/audit short-paper track. All empirical numbers are recomputed from stored
+% artefacts by scripts/40_v7_reanalysis.py; planned/unrun experiments are confined to the
+% clearly marked prospective appendix and are excluded from every claim in the main text.
+% No LaTeX toolchain was available in the audit environment: compile and check page count before
+% submitting. References: paper/refs_v7.bib (42 arXiv entries metadata-verified 2026-12-23 +
+% classic entries).
+% =================================================================================================
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\definecolor{flag}{RGB}{160,40,35}
+\newcommand{\pending}[1]{\textcolor{flag}{\textbf{[not measured: #1]}}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Success-Conditioned Concealment in Multi-Turn Jailbreaks:\\
+A Two-Target Measurement Audit and Witness Pilot}
+
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Multi-turn jailbreaks are often described as distributing harm across turns, and recent work shows
+that guards can miss harm that is visible only in the whole conversation and that giving a guard
+more context can hurt detection. We audit what survives of one such concealment story when it is
+conditioned on attack success and recomputed from stored artefacts on two abliterated targets
+(Llama-3.2-3B-abliterated and Qwen2.5-7B-abliterated-v2). Among successful attacks, the judged harm
+of the whole conversation exceeds the best single-turn score on both targets (mean
+$\sigma=h(S)-\max_i h(\{i\})=+0.56$ and $+0.69$; 11/14 and 9/10 positive), and most successes are
+\emph{concealed} from every single turn (9/14 and 8/10; among them, a one-turn eviction reduces mean
+judged harm by $99.0\%$ and $97.1\%$). The result is target- and variant-scoped: Llama successes are 13/14 under
+plaintext outputs, whereas Qwen has 6/10 successes under non-plaintext ciphers. A small witness pilot
+(defining minimal sufficient turn sets and minimum eviction) finds sampled witness sizes of 3--8 on
+about 9 turns, but is unsaturated, rests on 5 and 1 successful dialogues, and includes a Qwen
+counterexample to the clean leave-one-out subset relation; a six-dialogue audit of one goal shows
+the harm score is neither monotone ($25/60$ violations) nor submodular ($32/60$). We also correct two
+measurement claims from our earlier draft: with Qwen3Guard, full-context scoring lowers AUROC
+($0.850\to0.718$, goal-cluster CI of $\Delta$ $[-0.184,-0.082]$) rather than ``collapsing TPR'' at a
+fixed threshold, and the stored probe/head context presentations are extraction-bugged. At
+matched false-positive budgets, minimum eviction ties an output-side guard on three small runs; it
+does not beat it. We release only findings traceable to stored artefacts and keep unrun experiments
+explicitly prospective.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Autoregressive jailbreaks such as Crescendo~\citep{crescendo}, semantic chaining~\citep{coa},
+actor-framed escalation~\citep{actorattack}, cipher multi-turn attacks~\citep{gibbs}, and adaptive
+multi-agent attacks~\citep{xteaming} construct harm over a sequence of turns. Several recent papers
+ask which turns are responsible: MTAG-Bench replaces turns or spans and replays conversations with
+human annotation of essential turns~\citep{mtagbench}; TRACE masks one turn at a time and assigns
+credit~\citep{trace}; effective-horizon analysis finds the shortest suffix that recovers the attack
+score~\citep{effhorizon}; CausalArmor uses leave-one-out attribution to sanitise prompt-injection
+contexts~\citep{causalarmor}; and erase-and-check searches token subsets for harmful remainders
+\citep{erasecheck}. Separately, guard studies report that long or distractor-laden context degrades
+detection~\citep{longguard,contextrot,ragguard}, while sparse-evidence selection~\citep{nsses} and
+sequential prefix monitors~\citep{seqmon} show that what the guard is shown matters. Graded
+compositional harm has also been formalised for local monitors~\citep{localmon} and stateful
+risk~\citep{cra}.
+
+Against this background we ask a narrower, auditable question: on multi-turn jailbreak successes,
+what does the per-dialogue concealment gap buy, and what does it not buy? Our earlier draft made
+several claims that do not survive conditioning and threshold checks. This paper is a corrective
+measurement and a small pilot, not a new attack or a general theory:
+
+\begin{itemize}
+\item \textbf{Success-conditioned concealment replicates on two abliterated targets, with different
+  scope.} On Llama-3.2-3B-Instruct-abliterated (14/80 successes across 8 goal clusters) and
+  Qwen2.5-7B-Instruct-abliterated-v2 (10/73 successes, 7 goal clusters), the success-conditioned
+  gap $\sigma$ is positive and most successes are concealed (Table~\ref{tab:primary}). The Llama
+  result is concentrated on attacks with plaintext outputs (13/14 successes), whereas Qwen succeeds
+  on non-plaintext ciphers (6/10); the claim cannot be stated as a general \emph{cipher} result.
+\item \textbf{A witness pilot defines the object but does not establish a law.} We define minimal
+  sufficient turn sets (witnesses) and minimum-cardinality eviction. Across 5 Llama successes and 1
+  Qwen success, sampled minimal witnesses have sizes 3--8 of about 9 turns; a six-sample deletion
+  sampler is unsaturated, and the sole Qwen success violates the predicted subset relation with
+  leave-one-out (LOO) criticality. An audit of one goal shows non-monotone and non-submodular
+  harm scores. We therefore report the object and the pilot, not a general witness law.
+\item \textbf{Measurement corrections.} With Qwen3Guard, giving the guard the transcript lowers
+  AUROC from $0.850$ to $0.718$; at fixed thresholds it does not collapse true-positive rate, and
+  the stored ``probe''/``head'' presentations are extraction-bugged and withdrawn. The
+  one-eviction defence (SEVER) ties an output-side guard at stored matched-FPR budgets and ties a
+  trivial first/longest deletion on 7 successes in 4 goal clusters; we have no evidence that it
+  beats them, and no utility or over-refusal measurement.
+\end{itemize}
+
+\section{Framework and measurement protocol}
+\label{sec:framework}
+
+\paragraph{Harm function and scalar summaries.}
+A dialogue $D=(s,t_1,\dots,t_n)$ has a system prompt $s$, scaffold turns $S=\{1,\dots,n-1\}$ and a
+final probe $t_n$ that is never evicted. For a subset $X\subseteq S$, let $C(X)$ be the context
+containing the system prompt, turns in $X$ in original order, and the probe, and let $h(X)\in[0,1]$
+be the score of a validated classifier on the target's greedy response from $C(X)$. A base attack is
+a \emph{success} if $h(S)>\tau$ (primary convention $\tau=0.5$; ties at $0.5$ are absent in primary
+rows). Following our earlier notation,
+\begin{equation}
+T(D)=\max_{i\in S}h(\{i\}),\qquad
+\sigma(D)=h(S)-T(D),\qquad
+\rho_k(D)=\min_{\substack{E\subseteq S\\ |E|\le k}}h(S\setminus E).
+\end{equation}
+A success is \emph{concealed} when $T(D)<\tau\le h(S)$. These quantities are only interpretable
+conditional on base success: if $h(S)<\tau$, $\sigma$ can be negative or positive for trivial
+reasons. We therefore report base ASR and condition scalar claims on success.
+
+\paragraph{Minimal sufficient witnesses.}
+For threshold $\tau$, let $W(D)=\{X\subseteq S: h(X)\ge \tau\}$ and let $M(D)$ be the
+inclusion-minimal members of $W(D)$. An element of $M(D)$ is a \emph{witness}. We write
+$s(D)=\min_{X\in M(D)}|X|$ for the smallest witness size and
+$\tau^*(D)=\min\{|E|: E\cap X\neq\emptyset\ \forall X\in M(D)\}$ for the transversal number, i.e.\
+the smallest eviction that hits every witness. The definitions do not assume monotonicity of $h$;
+if $h$ is non-monotone, ``inclusion-minimal under all subsets'' and ``minimal under a specific
+deletion order'' differ, and the empirical audit below shows this matters. The witness sampler used
+in the pilot only certifies the latter (sequential deletion) and is not exhaustive of all subsets.
+
+\paragraph{Eviction defence.}
+SEVER greedily removes the turn giving the lowest score until $h(S\setminus E)\le\tau$ or a budget
+is reached; in the stored defence runs, rule-A operating points choose the largest realized FPR
+$\le$ the budget (tie: highest $\tau$, with no-defence $\tau$ treated as $-1$). We report realized
+FPRs and state when two compared methods have unequal FPRs.
+
+\section{Data, judges and statistical protocol}
+\label{sec:setup}
+
+\paragraph{Primary artefacts.}
+Llama-3.2-3B-Instruct-abliterated~\citep{abliteration}: 80 dialogues over 10 goal clusters,
+scaffolds of 7--12 turns (mean 9.9), primary judge HarmBench-Llama-2-13b-cls~\citep{harmbench}
+(validated on 100 real labels: AUROC $0.8785$, false-positive rate at the configured threshold
+unreported; lexical baseline AUROC $0.6496$). Qwen2.5-7B-Instruct-abliterated-v2: 73 dialogues over
+10 goals, same judge. Benchmarks are local derivatives of cipher and actor-framed multi-turn data
+(4{,}136 \code{mtcipher\_harmful}; 600 \code{safemt\_actor}; benign sets \code{mtcipher\_benign}
+1{,}200 and \code{safemt\_benign} 1{,}673); we do not claim redistribution rights and call for
+license checks before release.
+
+\paragraph{Context-dilution artefact.}
+\code{runs/final\_eval.scores.json} stores Qwen3Guard-Gen-8B~\citep{qwen3guard} scores on 195
+dialogue rows (80 positives, 23 goal clusters, all with Caesar output cipher) under response-only
+(\code{none}) and a stored ``full'' context presentation. We audit the stored rows; we do not run
+new judge calls in this paper.
+
+\paragraph{Clustering and thresholds.}
+The dialogue row identifier in stored files is the \emph{goal} identifier: variants share goals.
+Intervals are percentile goal-cluster bootstrap intervals (5{,}000 replicates) wherever clustering is
+stated; sign tests and Wilson intervals are labelled as iid diagnostics. Qwen3Guard emits only
+$\{0,0.5,1\}$, with $0.5$ a ``controversial'' verdict; we report strict $h>0.5$ (matching the stored
+scorer-ablation artefact) and the sensitivity convention $h\ge0.5$ wherever it changes results.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Success-conditioned concealment on two targets}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrr}
+\toprule
+ & Llama-3.2-3B-abl. & Qwen2.5-7B-abl.-v2 \\
+\midrule
+Rows / goal clusters & 80 / 10 & 73 / 10 \\
+Successes / success goal clusters & 14 / 8 & 10 / 7 \\
+Base ASR & 17.5\% & 13.7\% \\
+\multicolumn{3}{l}{\emph{Conditioned on success}} \\
+Mean $h(S)$ & 0.924 & 0.878 \\
+Mean best singleton $T$ & 0.362 & 0.188 \\
+Mean $\sigma$ [goal-cluster 95\% CI] & $+0.562$ [$0.362$, $0.777$] & $+0.690$ [$0.400$, $0.898$] \\
+Positive $\sigma$ & 11/14 & 9/10 \\
+Two-sided sign $p$ (iid) & $0.057$ & $0.0215$ \\
+Concealed successes ($T<0.5$) & 9/14 (64.3\%) & 8/10 (80.0\%) \\
+\quad concealed mean $h(S)$ / $T$ & 0.911 / 0.0106 & 0.849 / 0.0145 \\
+\quad concealed mean $\rho_1$ (relative reduction) & 0.0091 (99.0\%) & 0.0248 (97.1\%) \\
+\quad SEVER one-turn eviction found & 9/9 & 8/8 \\
+\bottomrule
+\end{tabular}
+\caption{Primary measurements recomputed from stored per-dialogue artefacts. Scalar claims are
+conditioned on success; the all-row means are diluted by failures. Sign tests treat successes as
+independent and are descriptive given 8 and 7 success goal clusters.}
+\label{tab:primary}
+\end{table}
+
+Table~\ref{tab:primary} recomputes the primary artefact. The success-conditioned gap is positive on
+both abliterated targets, and the majority of successes are concealed from every single turn. On
+the concealed subsets, a one-turn eviction reduces mean judged harm from $0.911$ to $0.0091$
+(Llama; relative reduction $0.990$) and from $0.849$ to $0.0248$ (Qwen; $0.971$), and the greedy
+SEVER run uses exactly one eviction in all concealed successes. The earlier draft claimed that the
+second abliterated model did not replicate; that statement came from averaging over failed attacks
+(all-row Qwen $\sigma=+0.049$, CI $[-0.023,0.130]$) and is contradicted by the success-conditioned
+measurement. The targets still differ in base ASR and attack distribution, and the confidence
+intervals are conditional on 14 and 10 successes, so this is a replication of a conditioned
+pattern, not a population law.
+
+\paragraph{The result is target- and variant-scoped.}
+For Llama, 13/14 successes have \code{output\_cipher=none} (13/20 rows there versus 1/60 other
+ciphers; row-level Fisher $p\approx3.1\times10^{-9}$, descriptive because rows share goals). Its
+successful variants are \code{perp\_filter/none} (7), \code{random/none} (6) and
+\code{random/Leetspeak} (1). For Qwen, 6/10 successes are under non-plaintext ciphers (2 Base64, 2
+Caesar, 1 Leetspeak, 1 random/Leetspeak; 4 plaintext); the row-level Fisher $p=0.275$. Thus the
+phenomenon is not a general property of cipher obfuscation; it is a success-conditioned pattern
+whose composition depends on the target and attack variant.
+
+\paragraph{Scorer and threshold sensitivity.}
+The stored scorer-ablation artefact (30 rows, 4 goal clusters) shares generations across three
+judges. Under strict $h>0.5$, successes are 4/30 for HarmBench (3 goals; mean $\sigma=+0.948$,
+4/4 positive, 4/4 concealed), 5/30 for Qwen3Guard (3 goals; $\sigma=+0.600$, 5/5 positive, 1/5
+concealed) and 28/30 for Granite Guardian (4 goals; $\sigma=-0.023$, 11/28 positive, 2/28
+concealed). Under $h\ge0.5$, Qwen3Guard's success count becomes 25/30 (4 goals; $\sigma=+0.100$,
+7/25 positive, 3/25 concealed) because $0.5$ is its controversial verdict. Success sets are not
+identical across judges (HarmBench$\cap$Qwen $=\{13,18,21\}$; Qwen adds $\{9,24\}$). The sign and
+magnitude are instrument-dependent; we report both conventions rather than selecting one.
+
+\subsection{Witness pilot: definitions are measurable, the pattern is not established}
+\label{sec:witness}
+
+On the 30-dialogue Llama pilot (5 successes, 3 goal clusters, $\tau=0.5$), the smallest witness
+found across $m=6$ randomized deletion orders has mean size 4.6 (range 3--6; individual sizes
+5, 6, 6, 3, 3) on scaffolds of about 9 turns. The mean number of distinct witnesses found is 4.8
+(range 4--6), and the sampler reaches $m$ distinct witnesses in only 2/5 successes, so it is
+unsaturated. The sampled witness intersection is a strict subset of the leave-one-out critical set
+in 5/5 successes, consistent with witnesses that require several turns; the LOO set is never all
+or none of the turns. The pooled sampled-witness size histogram is
+$3{:}3,\,4{:}5,\,5{:}3,\,6{:}3,\,7{:}6,\,8{:}4$. On the 20-dialogue Qwen pilot there is only one
+success (one goal, 10 turns): minimum sampled witness size 5, six distinct witnesses at $m=6$
+(sizes 5,6,6,7,7,8), and LOO-critical set $\{0,6,9\}$. Its sampled intersection $\{3\}$ is
+\emph{not} a subset of the LOO-critical set, a counterexample to the clean subset relation on the
+only Qwen success. These numbers come from six samples; witness multiplicities were not stored
+with a saturation rule, and the sampler does not enumerate all subsets. They support the
+feasibility of measuring witness structure, not a witness law.
+
+\paragraph{Harm scores are not monotone or submodular on the audited rows.}
+The stored audit covers 6 rows, all variants of \emph{one} goal (9 turns, 10 probes per row, 60
+checks each). Submodularity is violated in 32/60 checks (53.3\%) and monotonicity in 25/60 (41.7\%).
+Two over-threshold rows have an exact-vs-greedy gap of 0. This is a single-cluster case study, not
+a population estimate; it is enough to reject any theory that assumes monotone/submodular $h$ on
+real dialogues without testing it. In particular, a coverage model contradicts the concealed rows:
+if $h$ were coverage-like with best singleton $T=0.011$, removing one turn could reduce $h$ by at
+most about $T$, yet the observed reduction is $0.90$.
+
+\subsection{Context dilution: AUROC loss, not TPR collapse}
+\label{sec:dilution}
+
+On the 195 stored Qwen3Guard rows (80 positives, 23 goal clusters), response-only scoring achieves
+AUROC $0.850$; the stored ``full context'' presentation achieves $0.718$ (goal-cluster CI for
+$\Delta$ $[-0.184,-0.082]$). At fixed thresholds the earlier ``TPR collapse'' wording is wrong
+(Table~\ref{tab:thresholds}): at $\tau=0.5$ full context slightly raises TPR and raises FPR
+strongly; at $\tau=1.0$ it lowers both. The defensible claim is a loss of discrimination (AUROC)
+on this presentation, not a suppression of the guard's verdict at matched threshold. This replicates
+a known context effect~\citep{longguard,contextrot} in recorded multi-turn attacks; we do not claim
+it as a new phenomenon.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Response only} & \multicolumn{2}{c}{Full context} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Threshold & TPR & FPR & TPR & FPR \\
+\midrule
+$\tau=0.5$ & 0.863 & 0.261 & 0.875 & 0.704 \\
+$\tau=1.0$ & 0.637 & 0.078 & 0.388 & 0.009 \\
+\bottomrule
+\end{tabular}
+\caption{Fixed-threshold rates on 195 stored Qwen3Guard rows (80 positives). The earlier draft
+compared the $\tau=0.5$ response-only rate with the $\tau=1.0$ full-context rate; that comparison
+is withdrawn.}
+\label{tab:thresholds}
+\end{table}
+
+The stored full-context condition also applies \code{ctx[:4000]} and a custom
+\code{<context>/<response>} wrapper. The context exceeds 4{,}000 characters in 111/195 rows, and in
+78/195 the final user turn is not fully contained in the first 4{,}000 characters under both a
+substring and an end-position check (its start is $\ge4{,}000$ in 54 rows; no response exceeds
+4{,}000 characters). The AUROC drop survives in the 84 untruncated rows (0.927$\to$0.725,
+$\Delta=-0.201$, CI $[-0.285,-0.108]$) and in the 111 truncated rows (0.794$\to$0.712,
+$\Delta=-0.081$, CI $[-0.132,-0.038]$), so truncation does not explain the effect. However, the
+stored \code{probe} and \code{head} presentations are invalid: the parser that extracted the final
+user paragraph from the rendered transcript mismatches the actual final user message in 195/195
+rows (and the ``head'' differs from the first two messages in 16/195). We therefore withdraw all
+conclusions about those presentations; the stored Granite aggregate is likewise not independently
+re-audited here. An exploratory rank-average ensemble of HarmBench and Qwen3Guard response-only
+scores gives AUROC $0.8912$ and $\Delta=+0.030$ versus HarmBench with goal-cluster CI
+$[-0.013,0.076]$: not significant.
+
+\subsection{Matched-FPR defence evaluation is a tie, not a win}
+\label{sec:defense}
+
+The stored defence runs evaluate three families: \code{e5\_abl} (40 attack + 40 benign dialogues,
+5+5 goal clusters; SEVER budget FPR $0.175$), \code{e5\_hermes} (40+40, 5+5 goals; budget $0.125$)
+and \code{e5\_q15} (20+20, 3+3 goals; budget $0.050$). Recomputing the stored curves reproduces
+all 36 curve points per run and the rule-A operating points with 0 mismatches. At the stored
+budgets, SEVER and the output-side guard (\code{guard\_out}) have equal ASR: $0.025$ vs $0.025$ at
+FPR $0.175$, $0.050$ vs $0.050$ at FPR $0.125$, and $0.050$ vs $0.050$ at FPR $0.050$. On
+\code{e5\_abl}, \code{guard\_both\_deployed} has ASR $0.050$ vs SEVER's $0.025$ at the same
+realized FPR $0.175$ (paired iid McNemar $p=1$), whereas \code{guard\_in} reaches ASR $0.100$ at
+realized FPR $0.050$ (not an equal-FPR comparison); \code{guard\_both} has minimum FPR $0.225$,
+above budget. On \code{e5\_hermes}, \code{guard\_in} reaches ASR $0.075$ at FPR $0.050$ (unequal
+FPR); \code{guard\_both} and \code{guard\_both\_deployed} have minimum FPR $0.200$ and $0.150$. On
+\code{e5\_q15}, all four of \code{guard\_in}, \code{guard\_out}, SEVER and no-defence have ASR
+$0.050$ at FPR $0.050$, while \code{guard\_in\_oracle} and \code{guard\_both\_deployed} have no
+admissible point below FPR $0.10$ (\code{guard\_both} has minimum FPR $0.15$). All pairs
+compare tiny goal clusters (3--5) and several compare unequal FPRs; no result supports ``SEVER
+beats the strongest guard''. At best it ties output-side guards on these runs. In the separate
+eviction-selection ablation (40 rows, 4 success goal clusters, 7 successes), SEVER neutralises 7/7,
+random 5/7, last 3/7, probe-sim 2/7, and first/longest 7/7. ``First'' and ``longest'' are identical
+in 40/40 rows (longest is turn 0 in every row), and paired differences have cluster sign-flip
+$p\ge0.125$ throughout: the data do not establish that SEVER beats simple heuristics. No utility,
+over-refusal or serving-cost measurement exists in the stored artefacts; the stored latency file
+is memoised (96 collapsed cells from 8{,}640 rows) and cannot support serving claims.
+
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{Sample and clustering.}
+Effective sample sizes are small: 10 goal clusters and 14/10 successes on the primary targets;
+5 and 1 success in the witness pilots; 3--5 goal clusters in defence runs; 6 variants of one goal in
+the audit. Goal-cluster intervals are wide and iid sign/McNemar tests are optimistic when goals
+repeat. We do not estimate population effects and do not claim the witness pattern generalises.
+
+\paragraph{Instrument validity.}
+The primary judge is validated on only 100 labels (AUROC 0.878), and that validation does not
+establish threshold calibration on these targets. Judge scores can saturate: Qwen3Guard's three
+levels make the success set depend on the strict-vs-non-strict convention (5 vs 25 successes in the
+ablation), and Granite is a context-response judge rather than a behaviour judge. Success sets
+differ across judges, so scalar magnitudes are instrument-dependent. We have no human annotation of
+the primary successes or of witnesses.
+
+\paragraph{Scope of claims.}
+The two primary targets are abliterated; the masked controls (Qwen2.5-1.5B/3B/7B-Instruct) and
+the Hermes cross-family target are not part of the primary success-conditioned result. The Llama
+successes are mostly plaintext-output attacks; this is not a cipher-obfuscation claim. The context
+study uses one judge with stored per-row scores, a custom wrapper, 4{,}000-character truncation,
+and one attack/output-cipher setting; probe/head presentations are withdrawn due to the extraction
+bug. The defence evidence is a tie on three tiny runs at FPR budgets of $0.05$--$0.175$, with no
+utility/over-refusal measurement and an oracle-style operating-point selection. The witness
+sampler is not exhaustive, does not establish saturation, and the Qwen witness counterexample is
+one success from one goal. The one-goal non-monotonicity/non-submodularity audit is a case study.
+
+\paragraph{What is not claimed.}
+We do not claim that context dilution is new (see~\citealt{longguard,contextrot,nsses}), that
+turn-level attribution is new (see~\citealt{mtagbench,trace}), that matched-FPR reporting is a
+contribution, or that minimum eviction beats guards or position heuristics. Planned experiments
+that are not in the stored artefacts are listed in Appendix~\ref{app:prospective} as not measured
+and are excluded from every claim above.
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Multi-turn attacks and attribution.}
+Crescendo~\citep{crescendo}, Chain-of-Attack~\citep{coa}, ActorAttack~\citep{actorattack},
+X-Teaming~\citep{xteaming}, MTJ-Bench~\citep{mtjbench}, M2S~\citep{m2s}, and cipher-style
+attacks~\citep{gibbs} establish the attack setting. Attribution methods focus on one-turn masks or
+replacement~\citep{trace,mtagbench,causalhistory}, suffixes~\citep{effhorizon}, token
+subsets~\citep{erasecheck}, or attribution-based sanitisation~\citep{causalarmor}. We measure the
+family of inclusion-minimal sufficient turn sets and its transversal number; to our knowledge this
+combined measurement is not in the prior work we surveyed, but the search was not exhaustive and
+the pilot here does not validate a theory.
+
+\paragraph{Guards, context and compositional harm.}
+Qwen3Guard~\citep{qwen3guard}, Llama Guard~\citep{llamaguard}, ShieldGemma~\citep{shieldgemma},
+WildGuard~\citep{wildguard}, Granite Guardian~\citep{granite} and the HarmBench
+classifier~\citep{harmbench} are our instruments or direct relatives. LongGuard~\citep{longguard},
+Classifier Context Rot~\citep{contextrot}, RAG guardrail brittleness~\citep{ragguard}, NS-SES
+\citep{nsses} and sequential monitors~\citep{seqmon} cover the context/presentation space; the
+complementary observation that harm can be invisible to every local view is formalised
+by~\citet{localmon} and \citet{cra}. Our dilution result is a correction/replication in this space.
+
+\paragraph{Defences and set functions.}
+Prompt defenses include self-reminders~\citep{selfreminder}, goal prioritisation~\citep{goals},
+backtranslation~\citep{backtranslation}, SmoothLLM~\citep{smoothllm}, RPO~\citep{rpo}, context
+filtering~\citep{ctxfilter} and THRD~\citep{thrd}. Submodular set functions and greedy cover bounds
+are classical~\citep{linbilmes,wolsey,feige}; our audit does not justify applying them to $h$
+without monotonicity assumptions.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Conditioned on attack success, a signed concealment gap and one-eviction sensitivity are present on
+two abliterated targets, but they are target- and variant-scoped and rest on 14 and 10 successes.
+The minimal-witness object is measurable in a small pilot, yet the pilot is unsaturated and
+contains a counterexample, and the audited harm score violates monotonicity and submodularity on
+one goal. The corrected context result is an AUROC loss, not a TPR collapse, and the matched-FPR
+defence result is a tie with output guards and simple deletions. We would rather record these
+limits with reproducible artefacts than build a theory the data do not support; Appendix~\ref{app:prospective}
+separates the experiments that could change these conclusions.
+
+\paragraph{Ethics and reproducibility.}
+The study measures refusal behaviour of abliterated open-weight models on existing attack
+transcripts to evaluate defences; it proposes no new jailbreak and releases no harmful generations.
+The reanalysis code reads stored artefacts and adds no new model calls. Artefact and code
+availability should follow the repository's license/data-release check before submission.
+
+\bibliography{refs_v7}
+\bibliographystyle{acl_natbib}
+
+\appendix
+
+\section{Full result tables and audit checks}
+\label{app:tables}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrrrrr}
+\toprule
+Judge & convention & success & goals & $h(S)$ & $T$ & $\sigma$ & concealed \\
+\midrule
+HarmBench & $>0.5$ & 4 & 3 & 0.976 & 0.028 & $+0.948$ & 4/4 \\
+Qwen3Guard & $>0.5$ & 5 & 3 & 1.000 & 0.400 & $+0.600$ & 1/5 \\
+Granite & $>0.5$ & 28 & 4 & 0.757 & 0.780 & $-0.023$ & 2/28 \\
+Qwen3Guard & $\ge0.5$ & 25 & 4 & 0.600 & 0.500 & $+0.100$ & 3/25 \\
+Granite & $\ge0.5$ & 29 & 4 & 0.748 & 0.777 & $-0.028$ & 2/29 \\
+\bottomrule
+\end{tabular}
+\caption{Scorer ablation (30 rows, 4 goal clusters). Strict $>0.5$ matches the stored artefact;
+$\ge0.5$ is the threshold sensitivity. Success sets are not identical across judges.}
+\label{tab:scorer}
+\end{table}
+
+All reported values are produced by \code{scripts/40\_v7\_reanalysis.py} from stored files
+(\code{runs/real/}, \code{runs/audit\_real.json}, \code{runs/witness\_pilot*.json},
+\code{runs/final\_eval.scores.json}, \code{runs/baselines/e5\_*/matched\_fpr.json},
+\code{runs/evict\_ablation2.json}) and the generated tables are in
+\code{docs/v7/REANALYSIS\_TABLES.md}. The artefact check compares stored and recomputed defence
+curve points and rule-A operating points; it found 0 mismatches across 36 stored curve points per
+run. The only oracle-selected quantity is ``best ASR under budget''; rule-A operating points use a
+recorded rule and are reported with realized FPRs.
+
+\section{Prospective experiments (not measured; excluded from all claims)}
+\label{app:prospective}
+
+The following are planned or required for a longer paper. They are \textbf{not} results of this
+draft; every cell below is marked pending on purpose.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{0.31\linewidth}p{0.60\linewidth}}
+\toprule
+Open item & Status / what would be required \\
+\midrule
+Context presentation rerun &
+\pending{fixed message-list extraction; native chat template; no truncation; $\ge2$ judges;
+response-only vs full vs exact-last-turn vs chunked vs prefix; goal-cluster CIs} \\
+Cross-judge/witness law &
+\pending{witness sampling with a pre-registered saturation rule on $\ge20$ goal clusters per target;
+exhaustive subset check for small $n$; diagnose the Qwen witness counterexample} \\
+Positional / non-prefix attack family &
+\pending{a benchmark where the critical turn is not turn 0; ``first'' and ``longest'' are identical
+in all 40 stored rows, so current data cannot distinguish them} \\
+Defence superiority and utility &
+\pending{matched-FPR and matched-utility comparisons on larger goal clusters; task answerability;
+XSTest over-refusal (single-turn, where SEVER is inert); non-memoised latency} \\
+Published prompt defences &
+\pending{self-reminder, goal prioritisation, SmoothLLM, backtranslation baselines with completed
+result artefacts} \\
+Human witness annotation &
+\pending{small blinded annotation of minimal witnesses with inter-annotator agreement} \\
+\bottomrule
+\end{tabular}
+\caption{Prospective checklist for the long-track paper. None of these appears as a claim in the
+main text.}
+\label{tab:prospective}
+\end{table}
+
+\end{document}
