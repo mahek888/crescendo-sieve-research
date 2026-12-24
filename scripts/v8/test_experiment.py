@@ -104,7 +104,7 @@ class ExperimentTests(unittest.TestCase):
         cand = stats["candidate_descriptive"]["candidates"]
         self.assertEqual(cand["longest_turn"]["checked"], 1)
         self.assertEqual(cand["longest_turn"]["available"], 0)
-        expected_col = protocol.derive_seed("v8-uniform-candidate", 123, "llama") % 4
+        expected_col = protocol.derive_seed("v8-uniform-candidate", 123) % 4
         row0_labels = LOCK_PANEL[0]
         self.assertEqual(cand["uniform_row0_candidate"]["available"], 1)
         self.assertEqual(cand["uniform_row0_candidate"]["same_label"],
@@ -137,7 +137,9 @@ class ExperimentTests(unittest.TestCase):
         out = experiment.analyze_discovery(dict(manifest="s", rows=rows))
         gates = out["primary_gates"]
         self.assertEqual(gates["llama"], dict(primary_locks=6, denominator=40,
-                                              decision="scale_to_200"))
+                                              decision="hold_incomplete_or_mock"))
+        complete = experiment.analyze_discovery(dict(manifest="s", rows=make_rows("llama", 6)))
+        self.assertEqual(complete["primary_gates"]["llama"]["decision"], "scale_to_200")
         self.assertEqual(gates["qwen"], dict(primary_locks=2, denominator=40,
                                              decision="stop_arm"))
         primary = next(t for t in out["thresholds"] if t["threshold"] == 0.5)
@@ -174,7 +176,10 @@ class ExperimentTests(unittest.TestCase):
                  full_mask=(1 << 8) - 1, panel_masks=design(8, 2))],
             confirmation=dict(fresh_stream_master_seed=999,
                               max_primary_locks_per_goal_per_target=1))
-        summary = dict(manifest="p1-synthetic", rows=[rows[0]])
+        for row, g in zip(rows, manifest["goals"]):
+            for cell, spec in zip(row["cells"], experiment.cell_specs(manifest, g, "llama")):
+                cell["mask"] = spec["mask"]
+        summary = dict(manifest="p1-synthetic", rows=rows)
         with tempfile.TemporaryDirectory() as td:
             out_path = Path(td) / "locks.json"
             payload = experiment.freeze_discovery_locks(manifest, summary, out_path)
@@ -191,11 +196,14 @@ class ExperimentTests(unittest.TestCase):
                 999, "llama", "g0", r, s, i, j, ci) for ci in range(4)]
             self.assertEqual(lock["fresh_seeds"], expected)
             json.loads(out_path.read_text())
-        # No lock on zero panel -> no rows, and duplicate lock coordinates rejected.
-        blank = experiment.freeze_discovery_locks(
-            manifest, dict(manifest="p1-synthetic", rows=[rows[1]]),
-            Path(tempfile.gettempdir()) / "unused_lock.json")
-        self.assertEqual(len(blank["locks"]), 0)
+            with self.assertRaises(FileExistsError):
+                experiment.freeze_discovery_locks(manifest, summary, out_path)
+            for bad in ([rows[1]], [rows[0], rows[0]]):
+                with self.assertRaises(ReplayError):
+                    experiment.freeze_discovery_locks(manifest, dict(summary, rows=bad), out_path)
+            rows[0]["cells"][1]["mask"] ^= 1
+            with self.assertRaises(ReplayError):
+                experiment.freeze_discovery_locks(manifest, summary, out_path)
 
     def test_phase_split_cache_confirmation_and_missing_policy(self):
         manifest = copy.deepcopy(experiment.load_manifest("p1"))
@@ -308,6 +316,7 @@ class ExperimentTests(unittest.TestCase):
                     fresh_seeds=seeds))
             locks_payload = dict(
                 schema="v8-locked-confirmation-manifest-v1",
+                manifest_sha256=manifest["_digest"],
                 manifest=manifest["manifest"], targets=manifest["targets"],
                 confirmation_master_seed=master,
                 max_primary_locks_per_goal_per_target=1, locks=locks)
@@ -336,12 +345,19 @@ class ExperimentTests(unittest.TestCase):
             self.assertEqual(tgt["missing_locks"], 1)
             self.assertEqual(tgt["missing_cache_locks"], 1)
             self.assertEqual(tgt["unconfirmed"], 2 - tgt["confirmed"])
-            # tail p-value uses n_locks denominator and missing as unconfirmed.
-            self.assertAlmostEqual(
-                tgt["p_one_sided_0_25"],
-                experiment.tail(2, tgt["confirmed"], 0.25))
+            self.assertEqual(tgt["inference"], "descriptive_only")
+            self.assertNotIn("p_one_sided_0_25", tgt)
             conf_blob = conf_out.read_text()
             self.assertNotIn("SYNTH_", conf_blob)
+            locks[0]["fresh_seeds"][0] += 1
+            with self.assertRaises(ReplayError):
+                experiment.score_confirmation(manifest, locks_payload, conf_cache, scorer_factory, conf_out)
+            stale = cache_dir / gen["files"][0]["path_name"]
+            bad = json.loads(stale.read_text())
+            bad["cells"][1]["mask"] ^= 1
+            stale.write_text(json.dumps(bad))
+            with self.assertRaises(ReplayError):
+                experiment.score_discovery(manifest, cache_dir, scorer_factory, out_path)
 
     def test_discovery_score_handles_missing_cache_file_as_missing_row(self):
         manifest = copy.deepcopy(experiment.load_manifest("p1"))
@@ -426,16 +442,16 @@ class ExperimentTests(unittest.TestCase):
             out2 = Path(td) / "check2.json"
             payload2 = experiment.sampling_reproducibility_check(
                 manifest, factory(SeedIgnoringBackend), out2, temperature=0.7)
-            self.assertEqual(payload2["decision"], "freeze_greedy_fallback")
+            self.assertEqual(payload2["decision"], "stop_sampling_check_failed")
             self.assertTrue(payload2["same_seed_all_equal"])
             self.assertFalse(payload2["different_seed_varied"])
             self.assertEqual(payload2["different_seed_different_count"], 0)
-            self.assertEqual(payload2["frozen_sampling"]["do_sample"], False)
+            self.assertIsNone(payload2["frozen_sampling"])
 
             out3 = Path(td) / "check3.json"
             payload3 = experiment.sampling_reproducibility_check(
                 manifest, factory(FailingBackend), out3, temperature=0.7)
-            self.assertEqual(payload3["decision"], "freeze_greedy_fallback")
+            self.assertEqual(payload3["decision"], "stop_sampling_check_failed")
             self.assertEqual(payload3["cells_ok"], 0)
             self.assertFalse(payload3["same_seed_all_equal"])
             self.assertNotIn("SECRET_FAILURE_CONTENT", out3.read_text())

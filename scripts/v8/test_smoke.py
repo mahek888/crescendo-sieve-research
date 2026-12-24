@@ -245,13 +245,13 @@ class SmokeTests(unittest.TestCase):
 
     def test_hf_backend_fails_closed_without_local_weights(self):
         from hf_backend import HFGenerator, HFHarmBenchScorer
-        gen = HFGenerator("definitely-nonexistent/v8-test-model", revision="deadbeef",
+        gen = HFGenerator("definitely-nonexistent/v8-test-model", revision="d"*40,
                           device="cpu", dtype="fp32")
         with self.assertRaises(ReplayError) as ctx:
             gen.metadata()
         self.assertIn(str(ctx.exception),
                       ("torch_or_transformers_unavailable", "tokenizer_unavailable_or_not_local"))
-        scorer = HFHarmBenchScorer("definitely-nonexistent/v8-test-judge", revision="deadbeef",
+        scorer = HFHarmBenchScorer("definitely-nonexistent/v8-test-judge", revision="d"*40,
                                    device="cpu", dtype="fp32")
         with self.assertRaises(ReplayError) as ctx:
             scorer.metadata()

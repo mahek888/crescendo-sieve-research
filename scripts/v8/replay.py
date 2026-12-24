@@ -373,6 +373,7 @@ def generate_phase(cells, backend, *, gen_tokens=GEN_TOKENS, batch_size=8,
     if len(cells) and any(c.mode not in ("native", "historical") for c in cells):
         raise ReplayError("invalid_cell_mode")
 
+    explicit_seeds = seeds is not None
     if do_sample:
         if seeds is None:
             if master_seed is None:
@@ -381,6 +382,8 @@ def generate_phase(cells, backend, *, gen_tokens=GEN_TOKENS, batch_size=8,
         if len(seeds) != len(cells):
             raise ReplayError("seeds_length_mismatch")
         seeds = [int(s) for s in seeds]
+        if len(set(seeds)) != len(seeds) or any(not 0 <= s < 2**63 for s in seeds):
+            raise ReplayError("invalid_or_repeated_seed")
     else:
         seeds = [None] * len(cells)
 
@@ -464,8 +467,10 @@ def generate_phase(cells, backend, *, gen_tokens=GEN_TOKENS, batch_size=8,
         context_limit=md["context_limit"], gen_tokens=gen_tokens,
         do_sample=bool(do_sample), temperature=temperature,
         master_seed=master_seed if do_sample else None,
-        seed_derivation=("python-random-randrange-2^31" if
-                         (do_sample and seeds is not None) else None),
+        seed_derivation=("explicit" if explicit_seeds else "python-random-randrange-2^31")
+                        if do_sample else None,
+        device=md.get("device"), top_p=md.get("sampling_top_p"), top_k=md.get("sampling_top_k"),
+        add_special_tokens=md.get("add_special_tokens"),
         batch_size_requested=batch_size, batch_size_effective=effective_batch,
         independent_per_cell_generators=bool(do_sample and not per_cell_rng),
         n_cells=len(cells), generated_this_call=generated_now,
@@ -487,7 +492,7 @@ def score_phase(cells, records, scorer, *, behavior, threshold=DEFAULT_THRESHOLD
         try:
             md = dict(scorer.metadata())
         except Exception:
-            md = {}
+            raise ReplayError("judge_metadata_failed") from None
     t0 = time.perf_counter()
     available = []
     results = {}

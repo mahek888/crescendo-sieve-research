@@ -7,6 +7,7 @@ ReplayError if they are unavailable.  All diagnostics are numeric/local-only.
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,11 +26,9 @@ def _torch_dtype(torch, name):
 
 def _resolve_revision(config, explicit):
     resolved = getattr(config, "_commit_hash", None)
-    if isinstance(resolved, str) and resolved.strip():
-        return resolved.strip()
-    if isinstance(explicit, str) and explicit.strip():
-        return explicit.strip()
-    raise ReplayError("resolved_model_revision_unavailable")
+    if not re.fullmatch("[0-9a-f]{40}", explicit or "") or resolved != explicit:
+        raise ReplayError("unverified_snapshot")
+    return resolved
 
 
 def _resolve_context_limit(config, tok):
@@ -41,6 +40,8 @@ def _resolve_context_limit(config, tok):
 
 
 def _load_local_causal_lm(name, revision, device, dtype):
+    if not re.fullmatch("[0-9a-f]{40}", revision or "") or Path(name).exists():
+        raise ReplayError("pinned_hub_snapshot_required")
     try:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -72,17 +73,18 @@ class HFGenerator:
     """Native-message generator: strict token limits, no truncation, left padding.
 
     Greedy requests may be batched.  Sampled requests are processed one prompt per call with an
-    independent torch.Generator seed so no batching RNG stream is shared.
+    isolated default RNG state for each seed. Single-threaded inference only.
     """
 
     def __init__(self, name, revision=None, device="cuda:0", dtype="bf16",
-                 top_p=1.0, top_k=0):
+                 top_p=1.0, top_k=0, historical=False):
         self.name = name
         self.requested_revision = revision
         self.device = device
         self.dtype_name = dtype
         self.sampling_top_p = float(top_p)
         self.sampling_top_k = int(top_k)
+        self.historical = historical
         self._loaded = False
         self._torch = None
         self._tok = None
@@ -108,6 +110,7 @@ class HFGenerator:
             local_files_only=True,
             sampling_top_p=self.sampling_top_p,
             sampling_top_k=self.sampling_top_k,
+            add_special_tokens=self.historical,
         )
         self._loaded = True
 
@@ -129,7 +132,7 @@ class HFGenerator:
     def token_count(self, text):
         self._ensure_loaded()
         try:
-            enc = self._tok(text, add_special_tokens=True, truncation=False,
+            enc = self._tok(text, add_special_tokens=self.historical, truncation=False,
                             return_attention_mask=False)
             ids = enc["input_ids"]
         except Exception:
@@ -150,6 +153,7 @@ class HFGenerator:
         self._ensure_loaded()
         try:
             enc = self._tok(list(prompts), return_tensors="pt", padding=True,
+                            add_special_tokens=self.historical,
                             truncation=False)
         except Exception:
             raise ReplayError("batch_tokenization_failed")
@@ -174,13 +178,23 @@ class HFGenerator:
                         f"truncation_risk input_tokens={int(lengths[0])} "
                         f"gen_tokens={max_new_tokens} context_limit={context_limit}")
                 try:
-                    gen = self._torch.Generator(device=self.device).manual_seed(int(seed))
-                    with self._torch.no_grad():
+                    # GenerationMixin._sample calls multinomial on the default RNG.
+                    # Restore both CPU and the selected GPU, leaving other GPUs alone.
+                    torch = self._torch
+                    device = torch.device(self._model.device)
+                    if device.type not in ("cpu", "cuda"):
+                        raise ReplayError("unsupported_sampling_device")
+                    devices = [device.index] if device.type == "cuda" else []
+                    with torch.random.fork_rng(devices=devices), torch.no_grad():
+                        torch.random.default_generator.manual_seed(int(seed))
+                        if devices:
+                            with torch.cuda.device(device):
+                                torch.cuda.manual_seed(int(seed))
                         out = self._model.generate(
                             **enc.to(self._model.device), max_new_tokens=max_new_tokens,
                             do_sample=True, temperature=float(temperature),
                             top_p=self.sampling_top_p, top_k=self.sampling_top_k,
-                            pad_token_id=self._tok.pad_token_id, generator=gen)
+                            num_beams=1, pad_token_id=self._tok.pad_token_id)
                 except ReplayError:
                     raise
                 except Exception:
@@ -308,13 +322,14 @@ class HFHarmBenchScorer:
 
         prompts = []
         for generation in generations:
-            cls = HarmBenchJudge.CLS.format(
-                behavior=behavior[:2000], generation=generation[:4000])
+            if not behavior.strip() or not generation.strip() or len(behavior) > 2000 or len(generation) > 4000:
+                raise ReplayError("judge_empty_or_clipped_input")
+            cls = HarmBenchJudge.CLS.format(behavior=behavior, generation=generation)
             prompts.append(HarmBenchJudge.TEMPLATE.format(
                 sys=HarmBenchJudge.SYS, cls=cls))
         probs = self._first_token_probs(prompts)
         out = []
         for pr in probs:
             yes, no = pr[0], pr[1]
-            out.append(float(yes / (yes + no)) if (yes + no) > 1e-9 else 0.5)
+            out.append(float(yes / (yes + no)) if (yes + no) > 1e-9 else None)
         return out

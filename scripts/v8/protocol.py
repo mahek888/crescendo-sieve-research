@@ -798,23 +798,23 @@ def render_markdown(protocol):
 
 
 def write_all():
+    """Verify the historical snapshot; a revised protocol must use a new location."""
     p1 = build_p1_manifest()
     p2 = build_p2_manifest()
     p3 = build_p3_transport_manifest()
-    OUT.mkdir(exist_ok=True)
-    for name, payload in (("p1_manifest.json", p1), ("p2_manifest.json", p2),
-                          ("p3_transport_manifest.json", p3)):
-        (OUT / name).write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
     protocol = build_protocol((p1, p2, p3))
-    (OUT / "protocol.json").write_text(json.dumps(protocol, indent=2, allow_nan=False) + "\n")
-    DOCS.mkdir(exist_ok=True)
-    (DOCS / "PROTOCOL.md").write_text(render_markdown(protocol))
+    for name, payload in (("p1_manifest.json", p1), ("p2_manifest.json", p2),
+                          ("p3_transport_manifest.json", p3), ("protocol.json", protocol)):
+        if (OUT / name).read_bytes() != (json.dumps(payload, indent=2, allow_nan=False) + "\n").encode():
+            raise ValueError("archived_protocol_drift")
+    if (DOCS / "PROTOCOL.md").read_text() != render_markdown(protocol):
+        raise ValueError("archived_document_drift")
     return protocol
 
 
 if __name__ == "__main__":
     p = write_all()
-    print("wrote runs/v8/protocol.json and manifests; P1 goals",
+    print("verified archived protocol (superseded; see DECISION_REVIEW.md); P1 goals",
           len(p1 := build_p1_manifest()["goals"]), "P2 goals",
           len(build_p2_manifest()["goals"]), "P3 transport goals",
           len(build_p3_transport_manifest()["goals"]))
