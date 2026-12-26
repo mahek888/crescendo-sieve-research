@@ -326,14 +326,4 @@ src/sever/bench.py      benchmark adapters (Crescendo, CoA, MTJ/SafeDial, ActorA
 scripts/                env, download, pilot, sweep, analysis
 ```
 
-## Progress mail
-
-Updates go to `arshabbas6626@gmail.com` via `scripts/send_update.py`. Credentials are **read in place**
-from the existing `~/yc-intern-mailer` checkout (`config.arsh.yaml` names the address, `.env.arsh`
-holds the 16-char Gmail app password) so the secret is not copied anywhere. Override with
-`SEVER_SMTP_USER` / `SEVER_SMTP_PASS` in `~/.config/sever/mail.env` if that checkout ever moves.
-Sends over SMTPS 465 with a STARTTLS 587 fallback; if no password resolves the message is written to
-`runs/mail_outbox/<stamp>/message.eml` and the exit code is 2, so "queued" can never be mistaken for
-"sent".
-
 Run `source scripts/00_env.sh` first. Bulk weights and artefacts go to `hdd3`; `/` is at 93%.
